@@ -19,6 +19,7 @@ Select any image to see it at full size.
 | [![Classic pack contents — Filename, artist, group and width columns with the filename filter open](docs/screenshots/classic-contents.png)](docs/screenshots/classic-contents.png) | [![Midnight pack contents — Filename, artist, group and width columns with the filename filter open](docs/screenshots/midnight-contents.png)](docs/screenshots/midnight-contents.png) |
 | [![Classic ansi viewer — Jadzia with its SAUCE header and horizontal scroll indicator](docs/screenshots/classic-viewer.png)](docs/screenshots/classic-viewer.png) | [![Midnight ansi viewer — Jadzia with its SAUCE header and horizontal scroll indicator](docs/screenshots/midnight-viewer.png)](docs/screenshots/midnight-viewer.png) |
 | [![Classic sauce details — ICE metadata showing recorded dimensions, iCE colors and IBM VGA font](docs/screenshots/classic-details.png)](docs/screenshots/classic-details.png) | [![Midnight sauce details — ICE metadata showing recorded dimensions, iCE colors and IBM VGA font](docs/screenshots/midnight-details.png)](docs/screenshots/midnight-details.png) |
+| [![Classic login notice with recent packs, artist credits and the open or continue prompt](docs/screenshots/classic-login.png)](docs/screenshots/classic-login.png) | [![Midnight login notice with recent packs, artist credits and the open or continue prompt](docs/screenshots/midnight-login.png)](docs/screenshots/midnight-login.png) |
 
 The viewer shows *Jadzia* by Kirkman. The SAUCE panel shows *ICE* by
 Mr.R0b070. Both are from [Blocktronics on iCE](https://16colo.rs/pack/blocktronicsonice).
@@ -84,7 +85,7 @@ a returning caller might see the following.
 
 ```text
 Welcome back, Echo!
-I put 3,003 packs up in ArtVu. Take a look at these.
+3,003 new art packs have been added since your last visit.
   afc-r8.zip  (1995)
     From ANSI Factory, with art by Deetsay and Krusher.
   bmb-0297.zip  (1997)
@@ -93,7 +94,7 @@ I put 3,003 packs up in ArtVu. Take a look at these.
     Art by Bull.
 and 3,000 more since your last login.
 
-Want a look?  [A] Open ArtVu   [Enter] Keep going
+[A] Open ArtVu   [Enter] Keep going
 ```
 
 1. Add [login-door.example.json](login-door.example.json) as a second door
@@ -124,6 +125,15 @@ and reads their SAUCE records. For missing or corrected credits, copy
 `AREA_TAG/filename.zip` spelling. The sysop's group takes precedence and
 the first two distinct artists are shown, starting with your choices.
 No network request is made during login.
+
+### Preview the notice once
+
+Create an empty file named `scripts/data/artvu-preview-42.once`, replacing
+`42` with your numeric BBS user ID. On your next login that reaches
+`ARTNEWS`, the door consumes the file and uses all visible packs for the
+preview. Choose the full login sequence if the step follows `FASTLOGIN`.
+Normal menu launches leave the file alone. The preview does not edit
+login timestamps or affect other accounts.
 
 ## Controls
 

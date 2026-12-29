@@ -438,16 +438,20 @@
     function welcome() {
         var caller = v3.users.getByID(v3.session.user.id);
         if (!caller || typeof caller.previousLogin !== "number") return null;
+        // Claim a sysop-requested preview once, even with concurrent logins.
+        // Only the login door reaches this point. Never modify the user record.
+        var marker = "artvu-preview-" + caller.id + ".once";
+        var preview = v3.fs.exists(marker) && v3.fs.delete(marker);
         var recent = [];
         catalog().forEach(function (group) {
             group.packs.forEach(function (pack) {
-                if (pack.added > caller.previousLogin) recent.push(pack);
+                if (preview || pack.added > caller.previousLogin) recent.push(pack);
             });
         });
         if (!recent.length) return null;
         recent.sort(function (a, b) { return b.added - a.added || byName(a, b); });
         var shown = Math.min(3, recent.length, Math.max(1, Math.floor((H - 6) / 2)));
-        var extra = recent.length - shown, first = !caller.previousLogin;
+        var extra = recent.length - shown, first = !preview && !caller.previousLogin;
         var handle = clean(caller.handle).trim();
         var notes = {};
         try {
@@ -457,9 +461,8 @@
         banner("");
         at(3, 2, normal + fit((first ? "Welcome" : "Welcome back") + (handle ? ", " + handle : "") + "!", w - 2));
         var intro = first ? "If you're into ANSI, here's a taste of what's up in ArtVu." :
-            recent.length === 1 ? "I put a new pack in ArtVu since your last login." :
-            extra ? "I put " + number(recent.length) + " packs up in ArtVu. Take a look at these." :
-            "I put " + number(recent.length) + " packs in ArtVu since your last login.";
+            recent.length === 1 ? "1 new art pack has been added since your last visit." :
+            number(recent.length) + " new art packs have been added since your last visit.";
         if (w < intro.length + 2) intro = number(recent.length) + (first ? " in ArtVu" : " new in ArtVu");
         at(4, 2, normal + fit(intro, w - 2));
         for (var i = 0; i < shown; i++) {
@@ -473,7 +476,7 @@
             var suffix = first ? " in the gallery." : " since your last login.";
             at(5 + shown * 2, 2, normal + fit(more + (more.length + suffix.length <= w - 2 ? suffix : ""), w - 2));
         }
-        var promptText = w >= 54 ? "Want a look?  [A] Open ArtVu   [Enter] Keep going" :
+        var promptText = w >= 36 ? "[A] Open ArtVu   [Enter] Keep going" :
             w >= 28 ? "[A] ArtVu  [Enter] Continue" : "A ArtVu  Enter Go";
         at(Math.min(H, 7 + shown * 2), 1, foot + fit(" " + promptText, w));
         flush();
