@@ -165,6 +165,7 @@ func TestArtVuLogin(t *testing.T) {
 	}{
 		{"no new packs", uploaded, "", "", nil, "ArtVu"},
 		{"one pack", uploaded - 1, "\r", `v3.file.list = function () {return [{filename:"ACID.ZIP", uploadedAt:1700000000}];};`, []string{"1 new art pack has been added since your last visit."}, "Want a look?"},
+		{"utf8", uploaded - 1, "\r", "", []string{"∙ ACID.ZIP"}, "more since"},
 		{"preview", uploaded, "\r", `v3.fs.write("artvu-preview-"+v3.session.user.id+".once", "");`, []string{"3 new art packs have been added since your last visit.", "[A] Open ArtVu   [Enter] Keep going"}, "Want a look?"},
 		{"other caller", uploaded, "", `v3.fs.write("artvu-preview-99999.once", "");`, nil, "ArtVu"},
 		{"first visit", 0, "\r", "", []string{"Welcome, Caller!", "ACID.ZIP", "Keep going"}, "last login"},
@@ -175,7 +176,7 @@ func TestArtVuLogin(t *testing.T) {
                 for(var n=0;n<3003;n++) rows.push({filename:"pack"+n+".zip",uploadedAt:1700000001+n});
                 return rows;
             };
-        `, []string{"3,003 new art packs have been added since your last visit.", "pack3002.zip", "pack3001.zip", "pack3000.zip", "and 3,000 more since your last login."}, "pack2999.zip"},
+        `, []string{"3,003 new art packs have been added since your last visit.", "\xf9 pack3002.zip", "\xf9 pack3001.zip", "\xf9 pack3000.zip", "\x1b[6;3H", "\x1b[8;3H", "\x1b[10;3H"}, "pack2999.zip"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			u.LastLogin = time.Unix(uploaded+5000, 0)
@@ -186,7 +187,12 @@ func TestArtVuLogin(t *testing.T) {
 			if err := um.UpdateUserByID(u); err != nil {
 				t.Fatal(err)
 			}
-			h := newHarness(t, harnessOpts{providers: p, args: []string{"--login", "ART"}, input: tc.key, maxRunTime: 5 * time.Second, session: func(s *SessionContext) { s.UserID = u.ID }})
+			h := newHarness(t, harnessOpts{providers: p, args: []string{"--login", "ART"}, input: tc.key, maxRunTime: 5 * time.Second, session: func(s *SessionContext) {
+				s.UserID = u.ID
+				if tc.name == "utf8" {
+					s.OutputMode = ansi.OutputModeUTF8
+				}
+			}})
 			if err := h.run(tc.prefix + "\n" + string(src)); err != nil {
 				t.Fatal(err)
 			}
@@ -204,6 +210,9 @@ func TestArtVuLogin(t *testing.T) {
 				if !strings.Contains(out, w) {
 					t.Errorf("missing %q in %.700q", w, out)
 				}
+			}
+			if strings.Contains(out, "more since") {
+				t.Error("redundant summary")
 			}
 			if strings.Contains(out, tc.absent) {
 				t.Errorf("unexpected %s", tc.absent)

@@ -450,8 +450,8 @@
         });
         if (!recent.length) return null;
         recent.sort(function (a, b) { return b.added - a.added || byName(a, b); });
-        var shown = Math.min(3, recent.length, Math.max(1, Math.floor((H - 6) / 2)));
-        var extra = recent.length - shown, first = !preview && !caller.previousLogin;
+        var shown = Math.min(3, recent.length, Math.floor((H - 5) / 3));
+        var first = !preview && !caller.previousLogin;
         var handle = clean(caller.handle).trim();
         var notes = {};
         try {
@@ -465,20 +465,18 @@
             number(recent.length) + " new art packs have been added since your last visit.";
         if (w < intro.length + 2) intro = number(recent.length) + (first ? " in ArtVu" : " new in ArtVu");
         at(4, 2, normal + fit(intro, w - 2));
+        var row = H >= 6 + shown * 3 ? 6 : 5;
         for (var i = 0; i < shown; i++) {
             var p = recent[i], credit = "";
             try { credit = credits(p, notes); } catch (err) { /* Missing metadata never blocks login. */ }
-            at(5 + i * 2, 3, cyan + fit(p.name + "  (" + p.area + ")", w - 3));
-            if (credit) at(6 + i * 2, 5, normal + fit(credit, w - 5));
-        }
-        if (extra) {
-            var more = "and " + number(extra) + " more";
-            var suffix = first ? " in the gallery." : " since your last login.";
-            at(5 + shown * 2, 2, normal + fit(more + (more.length + suffix.length <= w - 2 ? suffix : ""), w - 2));
+            // CP437 0xF9 is a printable bullet on both terminal types.
+            at(row++, 3, cyan + fit("∙ " + p.name + "  (" + p.area + ")", w - 3));
+            if (credit) at(row++, 5, normal + fit(credit, w - 5));
+            row++;
         }
         var promptText = w >= 36 ? "[A] Open ArtVu   [Enter] Keep going" :
             w >= 28 ? "[A] ArtVu  [Enter] Continue" : "A ArtVu  Enter Go";
-        at(Math.min(H, 7 + shown * 2), 1, foot + fit(" " + promptText, w));
+        at(row, 1, foot + fit(" " + promptText, w));
         flush();
         var answer = key();
         con.write("\r\n");

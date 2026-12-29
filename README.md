@@ -86,13 +86,15 @@ a returning caller might see the following.
 ```text
 Welcome back, Echo!
 3,003 new art packs have been added since your last visit.
-  afc-r8.zip  (1995)
+
+  ∙ afc-r8.zip  (1995)
     From ANSI Factory, with art by Deetsay and Krusher.
-  bmb-0297.zip  (1997)
+
+  ∙ bmb-0297.zip  (1997)
     From Bamboosh, with art by Groove and Darklord.
-  bongo.zip  (2000)
+
+  ∙ bongo.zip  (2000)
     Art by Bull.
-and 3,000 more since your last login.
 
 [A] Open ArtVu   [Enter] Keep going
 ```
@@ -114,7 +116,7 @@ ArtVu compares each visible ZIP's `uploadedAt` with the caller's
 file area, so a 1995 pack imported today still counts. Imports that preserve
 old timestamps can be missed. A first visit gets a welcome and a sample
 of the collection. Up to three names appear, with ties sorted by filename.
-The remainder counts all other matching ZIPs. ZIPs require list access to
+ZIPs require list access to
 appear and download access to open. Use a login step security level that
 matches your gallery if needed.
 
