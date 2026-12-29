@@ -241,15 +241,17 @@ shows how a script can open a ZIP selected from the BBS file list.
 
 ## Schedule art pack imports
 
-The [release downloads](https://github.com/robbiew/v3-vpl-artvu/releases)
+The [release downloads](https://github.com/ViSiON-3/v3-vpl-artvu/releases)
 include a door-only ZIP and optional **ArtVu Sync** packages for macOS,
 Linux and Windows. Each companion bundles fetch16c v2.2.0, a Python script
 and a disabled ViSiON/3 Event Scheduler example.
 
-[Preview one pack and set up the nightly event](https://github.com/robbiew/v3-vpl-artvu/blob/main/companion/README.md).
+[Preview one pack and set up the nightly event](https://github.com/ViSiON-3/v3-vpl-artvu/blob/main/companion/README.md).
 The example updates ART2026 at 03:15. The job creates art-only ZIPs from
 completed downloads, skips existing filenames and registers new packs
 through the BBS helper. Press **R** in ArtVu to refresh the gallery.
+For historical packs, follow the [1990–2025 backfill guide](https://github.com/ViSiON-3/v3-vpl-artvu/blob/main/companion/README.md#backfill-19902025)
+to set up a separate area for each year.
 Already maintain your own ZIP areas? Install just the VPL door.
 
 ## Limits and development
