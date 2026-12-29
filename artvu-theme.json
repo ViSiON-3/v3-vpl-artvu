@@ -1,0 +1,39 @@
+{
+  "title": "ArtVu Gallery v1.0",
+  "font": null,
+  "colors": {
+    "text": "0;37;40",
+    "muted": "0;90;40",
+    "accent": "1;36;40",
+    "active": "0;30;46",
+    "parent": "0;30;47",
+    "connector": "0;36;40",
+    "banner": "0;30;47",
+    "footer": "0;30;46",
+    "metadata": "0;30;46",
+    "label": "1;36;46"
+  },
+  "headerArt": "",
+  "footerArt": "",
+  "name": "Classic",
+  "alternates": [
+    {
+      "name": "Midnight",
+      "title": "ArtVu After Dark",
+      "headerArt": " ░▒▓█  {title}    {name}",
+      "footerArt": " ▐ {help}",
+      "colors": {
+        "active": "0;1;37;45",
+        "parent": "0;37;44",
+        "text": "0;1;35;40",
+        "muted": "0;37;40",
+        "banner": "0;1;37;44",
+        "footer": "0;1;37;44",
+        "accent": "0;1;35;40",
+        "connector": "0;35;40",
+        "metadata": "0;1;37;44",
+        "label": "0;1;36;44"
+      }
+    }
+  ]
+}

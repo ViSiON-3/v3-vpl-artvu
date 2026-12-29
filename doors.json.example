@@ -1,0 +1,9 @@
+{
+  "code": "ARTVU",
+  "name": "ArtVu Gallery",
+  "type": "v3_script",
+  "working_directory": "scripts",
+  "script": "artvu.js",
+  "args": ["ART"],
+  "max_run_minutes": 30
+}

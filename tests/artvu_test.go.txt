@@ -1,0 +1,139 @@
+package scripting
+
+import (
+	"archive/zip"
+	"bytes"
+	"github.com/ViSiON-3/vision-3-bbs/internal/ansi"
+	"github.com/ViSiON-3/vision-3-bbs/internal/file"
+	"os"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestArtVu(t *testing.T) {
+	src, err := os.ReadFile(os.Getenv("ARTVU") + "/artvu.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	allow := func(a *file.FileArea) bool { return a.Tag == "ART" }
+	p := fileAreasProviders(t, allow)
+	p.CanList = allow
+	h := newHarness(t, harnessOpts{providers: p, input: "\r\r\riqqqq", maxRunTime: 3 * time.Second})
+	if err := h.run(string(src)); err != nil {
+		t.Fatal(err)
+	}
+	out := h.output()
+	for _, want := range []string{"ArtVu Gallery", "ACID.ZIP", "ACID-01.ANS", "\xb0\xb1\xb2\xdb", "SAUCE DETAILS", "No SAUCE record", "\x1b[?7h"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q in %.500q", want, out)
+		}
+	}
+}
+
+func TestArtVuWideTheme(t *testing.T) {
+	root := os.Getenv("ARTVU")
+	src, err := os.ReadFile(root + "/artvu.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	demo, err := os.ReadFile(root + "/demo/scroll.ans")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Replace only the test harness's temporary ACID archive.
+	base, u, _ := markHarness(t)
+	p := base.eng.providers
+	p.CanList = p.CanDownload
+	var data bytes.Buffer
+	z := zip.NewWriter(&data)
+	w, err := z.Create("demo/scroll.ans")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = w.Write(demo); err != nil {
+		t.Fatal(err)
+	}
+	if err = z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range p.FileMgr.GetFilesForArea(1) {
+		if r.Filename == "ACID.ZIP" {
+			path, err := p.FileMgr.GetFilePath(r.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = os.WriteFile(path, data.Bytes(), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	h := newHarness(t, harnessOpts{providers: p, args: []string{"art"}, input: "dd/acid\rt\r/original\r\r]iqqqq", maxRunTime: 8 * time.Second, session: func(s *SessionContext) {
+		s.OutputMode = ansi.OutputModeUTF8
+		s.TerminalFields = map[string]string{"TERM_FONT_SELECT": "1"}
+	}})
+	theme := `{"title":"Night","headerArt":"█ {title} {name}","footerArt":":: {help}","alternates":[{"name":"Sunrise","title":"Day"}],"font":2,"colors":{"active":"0;33;45"}}`
+	if err = os.WriteFile(h.dataDir+"/artvu-theme.json", []byte(theme), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = h.run(string(src)); err != nil {
+		t.Fatal(err)
+	}
+	out := h.output()
+	for _, want := range []string{"Theme: Sunrise", "█ Night demo/scroll.ans", ":: Arrows", "\x1b[4;2 D", "\x1b[14m", "\x1b[0;33;45m", "Tagged for download", "ArtVu scrolling demo", "160 x 60", "Original generated test chart", "IBM VGA", "12/01/2026", "«████████▒▒▒▒▒▒▒▒»", "«▒▒▒▒▒▒▒▒████████»", "\x1b[4;0 D", "\x1b[?7h"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if len(u.TaggedFileIDs) != 1 {
+		t.Error("pack not tagged")
+	}
+}
+
+func TestArtVuAccess(t *testing.T) {
+	src, err := os.ReadFile(os.Getenv("ARTVU") + "/artvu.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := fileAreasProviders(t, func(*file.FileArea) bool { return false })
+	p.CanList = func(*file.FileArea) bool { return true }
+	for _, tc := range []struct{ tag, keys, want string }{
+		{"ART", "\r\rq", "ZIP unavailable"},
+		{"PRIV", "q", "No ZIP packs"},
+	} {
+		h := newHarness(t, harnessOpts{providers: p, args: []string{tc.tag}, input: tc.keys, maxRunTime: 3 * time.Second})
+		if err = h.run(string(src)); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(h.output(), tc.want) || strings.Contains(h.output(), "ACID-01.ANS") {
+			t.Errorf("area %s failed", tc.tag)
+		}
+	}
+}
+
+func TestArtVuShippedThemes(t *testing.T) {
+	root := os.Getenv("ARTVU")
+	src, err := os.ReadFile(root + "/artvu.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	theme, err := os.ReadFile(root + "/artvu-theme.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	allow := func(a *file.FileArea) bool { return a.Tag == "ART" }
+	p := fileAreasProviders(t, allow)
+	p.CanList = allow
+	h := newHarness(t, harnessOpts{providers: p, input: "d?qq", maxRunTime: 3 * time.Second})
+	if err = os.WriteFile(h.dataDir+"/artvu-theme.json", theme, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = h.run(string(src)); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"ArtVu Gallery", "Theme: Midnight", "ArtVu After Dark", "GALLERY HELP", "\x1b[?7h"} {
+		if !strings.Contains(h.output(), want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}
