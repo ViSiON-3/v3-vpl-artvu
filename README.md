@@ -7,6 +7,22 @@ packs for the caller's download queue.
 
 **[Install ArtVu](#install)** · [Try your first VPL door](#your-first-vpl-door) · [Follow a ZIP through ArtVu](#how-artvu-works) · [Customize the design](#customize-the-design)
 
+## Screenshots
+
+Press **D** in the gallery to switch between Classic and Midnight. These
+80×25 captures use the VPL engine's CP437 output rendered with a VGA font.
+Select any image to see it at full size.
+
+| Classic | Midnight |
+| --- | --- |
+| [![Classic year and pack browser — 2022 linked to the selected Blocktronics on iCE ZIP](docs/screenshots/classic-gallery.png)](docs/screenshots/classic-gallery.png) | [![Midnight year and pack browser — 2022 linked to the selected Blocktronics on iCE ZIP](docs/screenshots/midnight-gallery.png)](docs/screenshots/midnight-gallery.png) |
+| [![Classic pack contents — Filename, artist, group and width columns with the filename filter open](docs/screenshots/classic-contents.png)](docs/screenshots/classic-contents.png) | [![Midnight pack contents — Filename, artist, group and width columns with the filename filter open](docs/screenshots/midnight-contents.png)](docs/screenshots/midnight-contents.png) |
+| [![Classic ansi viewer — Jadzia with its SAUCE header and horizontal scroll indicator](docs/screenshots/classic-viewer.png)](docs/screenshots/classic-viewer.png) | [![Midnight ansi viewer — Jadzia with its SAUCE header and horizontal scroll indicator](docs/screenshots/midnight-viewer.png)](docs/screenshots/midnight-viewer.png) |
+| [![Classic sauce details — ICE metadata showing recorded dimensions, iCE colors and IBM VGA font](docs/screenshots/classic-details.png)](docs/screenshots/classic-details.png) | [![Midnight sauce details — ICE metadata showing recorded dimensions, iCE colors and IBM VGA font](docs/screenshots/midnight-details.png)](docs/screenshots/midnight-details.png) |
+
+The viewer shows *Jadzia* by Kirkman. The SAUCE panel shows *ICE* by
+Mr.R0b070. Both are from [Blocktronics on iCE](https://16colo.rs/pack/blocktronicsonice).
+
 ## What is VPL?
 
 **VPL (Vision Programming Language)** is ViSiON/3's built-in scripting
@@ -222,6 +238,32 @@ For more experiments, see ViSiON/3's [VPL programming reference](https://github.
 and [example scripts](https://github.com/ViSiON-3/vision-3-bbs/tree/main/scripts/examples).
 The shipped [archive viewer](https://github.com/ViSiON-3/vision-3-bbs/blob/main/scripts/examples/artview.js)
 shows how a script can open a ZIP selected from the BBS file list.
+
+## Can the event scheduler fetch packs?
+
+Yes. ArtVu reads registered ZIPs, so a scheduled import can update the
+gallery even when nobody is in the door. The door itself needs no fetcher.
+
+For automatic updates, install [fetch16c](https://github.com/robbiew/fetch16c)
+on the BBS host. Configure a [ViSiON/3 event](https://github.com/ViSiON-3/vision-3-bbs/blob/main/docs/sysop/advanced/event-scheduler.md)
+to run your own maintenance script. For example, to populate an existing
+`ART2026` area, have the script do the following in order.
+
+1. Run `fetch16c --year 2026 --path /srv/art-cache --keep-archives`.
+   Use a dedicated cache from the first run. Completed packs can be
+   skipped even if an earlier run discarded the original archives.
+2. Stage only approved, successfully downloaded ZIPs from
+   `/srv/art-cache/2026/` in a separate import directory. The
+   `--art-only` option filters extracted files. Callers can download
+   **everything in the original ZIP**.
+3. From the BBS root, run
+   `./helper files import --area ART2026 --dir /srv/art-inbox/2026 --dry-run`.
+   Check the preview before removing `--dry-run`. The helper skips filenames
+   already registered in the area, ignoring case. It won't replace a revised
+   pack with the same name.
+
+Test the script manually before enabling the event. Stop on fetch errors
+and prevent overlapping runs. Press **R** in the gallery to refresh the list.
 
 ## Limits and development
 
