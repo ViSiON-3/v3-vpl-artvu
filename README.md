@@ -5,7 +5,7 @@ A native VPL gallery for ZIP art packs in ViSiON/3 file areas. Based on
 session inside the BBS. The door reads members in memory and can tag whole
 packs for the caller's download queue.
 
-**[Install ArtVu](#install)** · [Schedule imports](#schedule-art-pack-imports) · [Try your first VPL door](#your-first-vpl-door) · [Follow a ZIP through ArtVu](#how-artvu-works) · [Customize the design](#customize-the-design)
+**[Install ArtVu](#install)** · [Login notice](#tell-callers-about-new-packs-at-login) · [Schedule imports](#schedule-art-pack-imports) · [Try your first VPL door](#your-first-vpl-door) · [Follow a ZIP through ArtVu](#how-artvu-works) · [Customize the design](#customize-the-design)
 
 ## Screenshots
 
@@ -75,6 +75,55 @@ The left column lists areas. A four-digit year in an area's tag or name
 becomes its label. Other areas use their names. Duplicate labels include
 the tag. The right column shows ZIP names and counts of supported members.
 Nested paths appear as filenames in one list.
+
+## Tell callers about new packs at login
+
+This optional login step uses the same `artvu.js` as the gallery.
+When there are no new ZIPs it returns without a prompt. With new packs,
+a returning caller might see the following.
+
+```text
+Welcome back, Echo!
+I put 3,003 packs up in ArtVu. Take a look at these.
+  afc-r8.zip  (1995)
+    From ANSI Factory, with art by Deetsay and Krusher.
+  bmb-0297.zip  (1997)
+    From Bamboosh, with art by Groove and Darklord.
+  bongo.zip  (2000)
+    Art by Bull.
+and 3,000 more since your last login.
+
+Want a look?  [A] Open ArtVu   [Enter] Keep going
+```
+
+1. Add [login-door.example.json](login-door.example.json) as a second door
+   record in `configs/doors.json`. Keep `--login` first, then copy the area
+   tags and access rules from your normal ArtVu door. For example,
+   `"args": ["--login", "ART1995", "ART1996"]`. Keep those tag lists in
+   sync when adding a year.
+2. Insert [login-step.example.json](login-step.example.json) in the
+   `configs/login.json` array. Place it after `FASTLOGIN` so callers who
+   skip the rest of login can skip the notice too. Leave `clear_screen`
+   and `pause_after` off. To disable the notice, remove just this step.
+3. **A** opens ArtVu with the newest pack selected. Exiting the gallery
+   resumes the login sequence. **Enter** continues immediately.
+
+ArtVu compares each visible ZIP's `uploadedAt` with the caller's
+`previousLogin` in Unix seconds. The year printed beside the pack is its
+file area, so a 1995 pack imported today still counts. Imports that preserve
+old timestamps can be missed. A first visit gets a welcome and a sample
+of the collection. Up to three names appear, with ties sorted by filename.
+The remainder counts all other matching ZIPs. ZIPs require list access to
+appear and download access to open. Use a login step security level that
+matches your gallery if needed.
+
+For credits, ArtVu samples up to eight small files in each featured ZIP
+and reads their SAUCE records. For missing or corrected credits, copy
+[artvu-credits.example.json](artvu-credits.example.json) to
+`scripts/data/artvu-credits.json` and edit the entries. Match the exact
+`AREA_TAG/filename.zip` spelling. The sysop's group takes precedence and
+the first two distinct artists are shown, starting with your choices.
+No network request is made during login.
 
 ## Controls
 

@@ -1,6 +1,7 @@
 // ArtVu for ViSiON/3. Optional arguments are file area tags.
 (function () {
     "use strict";
+    var login = v3.args[0] === "--login";
     var con = v3.console, files = v3.file;
     var W = Math.min(300, con.width || 80), H = Math.min(120, con.height || 25);
     var w = W - 1, page = H - 4;
@@ -367,13 +368,15 @@
         }
     }
     function catalog() {
-        var groups = [], tags = v3.args.map(function (s) { return s.toUpperCase(); });
+        var groups = [], tags = v3.args.slice(login ? 1 : 0).map(function (s) { return s.toUpperCase(); });
         files.areas().forEach(function (area) {
             if (tags.length && tags.indexOf(area.tag.toUpperCase()) < 0) return;
             var year = (area.tag + " " + area.name).match(/(?:^|\D)((?:19|20)\d\d)(?!\d)/);
             var group = {name: year ? year[1] : area.name || area.tag, tag: area.tag, year: !!year, packs: []};
             files.list(area.id).forEach(function (file) {
-                if (/\.zip$/i.test(file.filename)) group.packs.push({id: area.id, name: file.filename});
+                if (/\.zip$/i.test(file.filename)) {
+                    group.packs.push({id: area.id, name: file.filename, added: file.uploadedAt, area: group.name, tag: group.tag});
+                }
             });
             if (group.packs.length) {
                 group.packs.sort(byName);
@@ -398,7 +401,87 @@
         at(b, x + 1, line + (a < b ? "└─" : "┌─"));
         for (var i = Math.min(a, b) + 1; i < Math.max(a, b); i++) at(i, x + 1, line + "│");
     }
-    function gallery() {
+    // The login door shares this script and its normal viewer. A regular
+    // launch never looks up login dates or reads files for the greeting.
+    function number(n) {
+        return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+    function credits(pack, notes) {
+        var entries = members(pack) || [], artists = [], groups = [];
+        if (!entries.length) return "";
+        var note = notes[pack.tag + "/" + pack.name] || {};
+        function add(list, name) {
+            name = clean(name).trim();
+            if (name && !/^(-+|unknown|n\/a|none)$/i.test(name) &&
+                !list.some(function (s) { return s.toLowerCase() === name.toLowerCase(); })) list.push(name);
+        }
+        if (typeof note.group === "string") add(groups, note.group);
+        if (Array.isArray(note.artists)) note.artists.slice(0, 2).forEach(function (artist) {
+            if (typeof artist === "string") add(artists, artist);
+        });
+        // Keep login work bounded even when thousands of packs were added.
+        var reads = 0;
+        for (var i = 0; i < entries.length && reads < 8 && !(groups.length && artists.length >= 2); i++) {
+            var entry = entries[i];
+            if (entry.size > 524288 || /\.(diz|nfo)$/i.test(entry.name)) continue;
+            reads++;
+            var text = files.readMember(pack.id, pack.name, entry.name);
+            var s = text && v3.ansi.sauce(text);
+            if (!s) continue;
+            if (!note.group) add(groups, s.group);
+            add(artists, s.author);
+        }
+        var line = groups.length ? "From " + groups.slice(0, 2).join(" and ") : "";
+        if (artists.length) line += (line ? ", with art by " : "Art by ") + artists.slice(0, 2).join(" and ");
+        return line ? line + "." : "";
+    }
+    function welcome() {
+        var caller = v3.users.getByID(v3.session.user.id);
+        if (!caller || typeof caller.previousLogin !== "number") return null;
+        var recent = [];
+        catalog().forEach(function (group) {
+            group.packs.forEach(function (pack) {
+                if (pack.added > caller.previousLogin) recent.push(pack);
+            });
+        });
+        if (!recent.length) return null;
+        recent.sort(function (a, b) { return b.added - a.added || byName(a, b); });
+        var shown = Math.min(3, recent.length, Math.max(1, Math.floor((H - 6) / 2)));
+        var extra = recent.length - shown, first = !caller.previousLogin;
+        var handle = clean(caller.handle).trim();
+        var notes = {};
+        try {
+            if (v3.fs.exists("artvu-credits.json")) notes = JSON.parse(v3.fs.read("artvu-credits.json")) || {};
+        } catch (err) { /* Optional sysop credits. */ }
+        applyTheme();
+        banner("");
+        at(3, 2, normal + fit((first ? "Welcome" : "Welcome back") + (handle ? ", " + handle : "") + "!", w - 2));
+        var intro = first ? "If you're into ANSI, here's a taste of what's up in ArtVu." :
+            recent.length === 1 ? "I put a new pack in ArtVu since your last login." :
+            extra ? "I put " + number(recent.length) + " packs up in ArtVu. Take a look at these." :
+            "I put " + number(recent.length) + " packs in ArtVu since your last login.";
+        if (w < intro.length + 2) intro = number(recent.length) + (first ? " in ArtVu" : " new in ArtVu");
+        at(4, 2, normal + fit(intro, w - 2));
+        for (var i = 0; i < shown; i++) {
+            var p = recent[i], credit = "";
+            try { credit = credits(p, notes); } catch (err) { /* Missing metadata never blocks login. */ }
+            at(5 + i * 2, 3, cyan + fit(p.name + "  (" + p.area + ")", w - 3));
+            if (credit) at(6 + i * 2, 5, normal + fit(credit, w - 5));
+        }
+        if (extra) {
+            var more = "and " + number(extra) + " more";
+            var suffix = first ? " in the gallery." : " since your last login.";
+            at(5 + shown * 2, 2, normal + fit(more + (more.length + suffix.length <= w - 2 ? suffix : ""), w - 2));
+        }
+        var promptText = w >= 54 ? "Want a look?  [A] Open ArtVu   [Enter] Keep going" :
+            w >= 28 ? "[A] ArtVu  [Enter] Continue" : "A ArtVu  Enter Go";
+        at(Math.min(H, 7 + shown * 2), 1, foot + fit(" " + promptText, w));
+        flush();
+        var answer = key();
+        con.write("\r\n");
+        return answer === "A" || answer === "Y" ? recent[0] : null;
+    }
+    function gallery(start) {
         var groups, packs, right, left, sel, lt, rt, filter, years;
         function select() {
             sel = rt = 0;
@@ -421,7 +504,15 @@
                 left = lt = 0;
                 filter = "";
                 right = false;
+                if (start) {
+                    var index = groups.findIndex(function (g) { return g.packs[0].id === start.id; });
+                    if (index >= 0) { left = index; right = true; }
+                }
                 select();
+                if (start) {
+                    sel = Math.max(0, packs.findIndex(function (p) { return p.name === start.name; }));
+                    start = null;
+                }
             }
             var a = Math.max(6, Math.min(years ? 26 : 40, Math.floor((W - 7) * (years ? .25 : .4))));
             var b = w - a - 5;
@@ -475,12 +566,18 @@
     }
 
     if (W < 20 || H < 8) {
+        if (login) return;
         con.writeln("ArtVu needs 20x8.");
         con.pause();
         return;
     }
-    applyTheme();
+    var start = login ? welcome() : null;
+    if (!login) applyTheme();
+    if (login && !start) {
+        if (font) con.write(reset + "\x1b[4;0 D");
+        return;
+    }
     con.write("\x1b[?25l\x1b[?7l");
-    try { gallery(); }
+    try { gallery(start); }
     finally { con.write(reset + (font ? "\x1b[4;0 D" : "") + "\x1b[?7h\x1b[?25h\x1b[2J\x1b[H"); }
 })();

@@ -1,0 +1,10 @@
+{
+  "code": "ARTNEWS",
+  "name": "New art since your last login",
+  "type": "v3_script",
+  "working_directory": "scripts",
+  "script": "artvu.js",
+  "args": ["--login", "ART"],
+  "hidden": true,
+  "max_run_minutes": 30
+}

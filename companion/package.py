@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def build(assets, out):
     out.mkdir(parents=True, exist_ok=True)
     files = ["artvu.js", "artvu-theme.json", "doors.json.example", "LICENSE", "README.md"]
+    files += ["login-door.example.json", "login-step.example.json", "artvu-credits.example.json"]
     files += [p.relative_to(ROOT) for d in ["demo", "docs"] for p in (ROOT / d).rglob("*") if p.is_file()]
     with zipfile.ZipFile(out / "artvu-vpl.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for f in files:

@@ -88,6 +88,14 @@ func TestArtVuWideTheme(t *testing.T) {
 	if len(u.TaggedFileIDs) != 1 {
 		t.Error("pack not tagged")
 	}
+	// The login preview uses the same real ZIP and SAUCE as the viewer.
+	login := newHarness(t, harnessOpts{providers: p, args: []string{"--login", "ART"}, input: "\r", maxRunTime: 4 * time.Second, session: func(s *SessionContext) { s.UserID = u.ID }})
+	if err := login.run(string(src)); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(login.output(), "From Original test art, with art by ArtVu.") {
+		t.Fatalf("missing SAUCE credit: %.750q", login.output())
+	}
 }
 
 func TestArtVuAccess(t *testing.T) {
@@ -135,5 +143,61 @@ func TestArtVuShippedThemes(t *testing.T) {
 		if !strings.Contains(h.output(), want) {
 			t.Errorf("missing %q", want)
 		}
+	}
+}
+
+func TestArtVuLogin(t *testing.T) {
+	src, err := os.ReadFile(os.Getenv("ARTVU") + "/artvu.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, u, um := markHarness(t)
+	p := base.eng.providers
+	p.CanList = p.CanDownload
+	const uploaded = 1700000000
+	for _, tc := range []struct {
+		name        string
+		previous    int64
+		key, prefix string
+		want        []string
+		absent      string
+	}{
+		{"no new packs", uploaded, "", "", nil, "ArtVu"},
+		{"first visit", 0, "\r", "", []string{"Welcome, Caller!", "ACID.ZIP", "Keep going"}, "last login"},
+		{"open", uploaded - 1, "aq", "", []string{"Welcome back, Caller!", "3 packs", "AREA", "\x1b[?7h"}, "README.TXT"},
+		{"many", uploaded, "\r", `
+            v3.file.list = function () {
+                var rows = [{filename:"old.zip",uploadedAt:1700000000}];
+                for(var n=0;n<3003;n++) rows.push({filename:"pack"+n+".zip",uploadedAt:1700000001+n});
+                return rows;
+            };
+        `, []string{"3,003 packs", "pack3002.zip", "pack3001.zip", "pack3000.zip", "and 3,000 more since your last login."}, "pack2999.zip"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			u.LastLogin = time.Unix(uploaded+5000, 0)
+			u.PreviousLogin = time.Unix(tc.previous, 0)
+			if tc.previous == 0 {
+				u.PreviousLogin = time.Time{}
+			}
+			if err := um.UpdateUserByID(u); err != nil {
+				t.Fatal(err)
+			}
+			h := newHarness(t, harnessOpts{providers: p, args: []string{"--login", "ART"}, input: tc.key, maxRunTime: 5 * time.Second, session: func(s *SessionContext) { s.UserID = u.ID }})
+			if err := h.run(tc.prefix + "\n" + string(src)); err != nil {
+				t.Fatal(err)
+			}
+			out := h.output()
+			if len(tc.want) == 0 && out != "" {
+				t.Errorf("unexpected output %q", out)
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(out, w) {
+					t.Errorf("missing %q in %.700q", w, out)
+				}
+			}
+			if strings.Contains(out, tc.absent) {
+				t.Errorf("unexpected %s", tc.absent)
+			}
+		})
 	}
 }
