@@ -1,0 +1,10 @@
+{
+  "id": "artvu_2026",
+  "name": "ArtVu - sync 2026 art packs",
+  "schedule": "15 3 * * *",
+  "command": "/usr/bin/python3",
+  "args": ["{BBS_ROOT}/doors/artvu-sync/sync.py", "--year", "2026", "--area", "ART2026", "--apply"],
+  "working_directory": "{BBS_ROOT}",
+  "timeout_seconds": 1800,
+  "enabled": false
+}

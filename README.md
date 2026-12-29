@@ -5,7 +5,7 @@ A native VPL gallery for ZIP art packs in ViSiON/3 file areas. Based on
 session inside the BBS. The door reads members in memory and can tag whole
 packs for the caller's download queue.
 
-**[Install ArtVu](#install)** · [Try your first VPL door](#your-first-vpl-door) · [Follow a ZIP through ArtVu](#how-artvu-works) · [Customize the design](#customize-the-design)
+**[Install ArtVu](#install)** · [Schedule imports](#schedule-art-pack-imports) · [Try your first VPL door](#your-first-vpl-door) · [Follow a ZIP through ArtVu](#how-artvu-works) · [Customize the design](#customize-the-design)
 
 ## Screenshots
 
@@ -239,31 +239,18 @@ and [example scripts](https://github.com/ViSiON-3/vision-3-bbs/tree/main/scripts
 The shipped [archive viewer](https://github.com/ViSiON-3/vision-3-bbs/blob/main/scripts/examples/artview.js)
 shows how a script can open a ZIP selected from the BBS file list.
 
-## Can the event scheduler fetch packs?
+## Schedule art pack imports
 
-Yes. ArtVu reads registered ZIPs, so a scheduled import can update the
-gallery even when nobody is in the door. The door itself needs no fetcher.
+The [release downloads](https://github.com/robbiew/v3-vpl-artvu/releases)
+include a door-only ZIP and optional **ArtVu Sync** packages for macOS,
+Linux and Windows. Each companion bundles fetch16c v2.2.0, a Python script
+and a disabled ViSiON/3 Event Scheduler example.
 
-For automatic updates, install [fetch16c](https://github.com/robbiew/fetch16c)
-on the BBS host. Configure a [ViSiON/3 event](https://github.com/ViSiON-3/vision-3-bbs/blob/main/docs/sysop/advanced/event-scheduler.md)
-to run your own maintenance script. For example, to populate an existing
-`ART2026` area, have the script do the following in order.
-
-1. Run `fetch16c --year 2026 --path /srv/art-cache --keep-archives`.
-   Use a dedicated cache from the first run. Completed packs can be
-   skipped even if an earlier run discarded the original archives.
-2. Stage only approved, successfully downloaded ZIPs from
-   `/srv/art-cache/2026/` in a separate import directory. The
-   `--art-only` option filters extracted files. Callers can download
-   **everything in the original ZIP**.
-3. From the BBS root, run
-   `./helper files import --area ART2026 --dir /srv/art-inbox/2026 --dry-run`.
-   Check the preview before removing `--dry-run`. The helper skips filenames
-   already registered in the area, ignoring case. It won't replace a revised
-   pack with the same name.
-
-Test the script manually before enabling the event. Stop on fetch errors
-and prevent overlapping runs. Press **R** in the gallery to refresh the list.
+[Preview one pack and set up the nightly event](https://github.com/robbiew/v3-vpl-artvu/blob/main/companion/README.md).
+The example updates ART2026 at 03:15. The job creates art-only ZIPs from
+completed downloads, skips existing filenames and registers new packs
+through the BBS helper. Press **R** in ArtVu to refresh the gallery.
+Already maintain your own ZIP areas? Install just the VPL door.
 
 ## Limits and development
 

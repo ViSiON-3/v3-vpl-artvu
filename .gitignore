@@ -1,1 +1,6 @@
 /artvu-demo.zip
+
+__pycache__/
+/dist/
+/assets/
+/companion/cache/

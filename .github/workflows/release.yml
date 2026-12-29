@@ -1,0 +1,27 @@
+name: ArtVu release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test companion
+        run: python3 -m unittest discover -s tests
+      - name: Package door and optional companions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.2.0 --repo robbiew/fetch16c --dir assets
+          python3 companion/package.py assets dist
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Publish assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag "${flags[@]}" --generate-notes dist/*
